@@ -1,0 +1,13 @@
+[Unit]
+Description=Pupun9 Backup to Nextcloud
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/pupun9-backup backup
+Environment=PUPUN9_BACKUP_CONFIG=/etc/pupun9-backup/backup.env
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=30min

@@ -1,0 +1,12 @@
+# реальные конфиги с секретами
+backup.env
+*.env
+!backup.env.example
+# архивы и логи
+*.tar.gz
+*.tar.gz.age
+*.age
+*.log
+# временное
+*.bak
+*.bak.*

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Pupun9 Backup to Nextcloud
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15m
+Persistent=true
+Unit=pupun9-backup.service
+
+[Install]
+WantedBy=timers.target
