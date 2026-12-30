@@ -2,8 +2,12 @@
 # =============================================================================
 #  Pupun9 Backup Kit — установщик (запускать на сервере от root)
 #
-#  Использование:
-#     sudo ./install.sh bot|web|support [--no-timer] [--run-now]
+#  Быстрая установка одной командой (root):
+#     curl -fsSL https://raw.githubusercontent.com/n3573r/pupun9-backup/main/install.sh | sudo bash -s -- bot
+#     (вместо bot — web / support / panel)
+#
+#  Или локально:
+#     sudo ./install.sh bot|web|support|panel [--no-timer] [--run-now]
 #
 #  Что делает:
 #    - ставит rclone (если его нет);
@@ -25,7 +29,9 @@ for arg in "$@"; do
     --no-timer) NO_TIMER=1 ;;
     --run-now) RUN_NOW=1 ;;
     -h|--help)
-      echo "Использование: $0 bot|web|support [--no-timer] [--run-now]"
+      echo "Использование:"
+      echo "  fast:    curl -fsSL https://raw.githubusercontent.com/n3573r/pupun9-backup/main/install.sh | sudo bash -s -- bot"
+      echo "  локально: $0 bot|web|support|panel [--no-timer] [--run-now]"
       exit 0
       ;;
     *) echo "Неизвестный аргумент: $arg" >&2; exit 1 ;;
@@ -33,7 +39,9 @@ for arg in "$@"; do
 done
 
 if [[ -z "$ROLE" ]]; then
-  echo "Использование: $0 bot|web|support [--no-timer] [--run-now]" >&2
+  echo "Использование:" >&2
+  echo "  fast:    curl -fsSL https://raw.githubusercontent.com/n3573r/pupun9-backup/main/install.sh | sudo bash -s -- bot" >&2
+  echo "  локально: $0 bot|web|support|panel [--no-timer] [--run-now]" >&2
   echo "  bot     — сервер с Solo_bot (PostgreSQL + файлы бота)" >&2
   echo "  web     — веб-сервер (сайт, Caddy, solo-brick)" >&2
   echo "  support — сервер поддержки (pupunsup + SQLite)" >&2
@@ -42,6 +50,38 @@ if [[ -z "$ROLE" ]]; then
 fi
 
 [[ "$(id -u)" -eq 0 ]] || { echo "Запусти от root (sudo)." >&2; exit 1; }
+
+# Если запущено через curl|bash (рядом нет файлов) — скачиваем репозиторий во временный каталог.
+CLEANUP_DIR=""
+cleanup_bootstrap() { [[ -n "$CLEANUP_DIR" ]] && rm -rf "$CLEANUP_DIR" 2>/dev/null || true; }
+trap cleanup_bootstrap EXIT
+
+if [[ ! -f "$SCRIPT_DIR/backup.sh" || ! -f "$SCRIPT_DIR/backup.env.example" || ! -f "$SCRIPT_DIR/pupun9-backup.service" ]]; then
+  echo "==> Файлов рядом нет — скачиваю Pupun9 Backup Kit с GitHub..."
+  if ! command -v curl >/dev/null 2>&1; then
+    if command -v apt-get >/dev/null 2>&1; then
+      DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true
+      DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates >/dev/null 2>&1 || true
+    fi
+  fi
+  command -v curl >/dev/null 2>&1 || { echo "ОШИБКА: нужен curl (apt-get install -y curl ca-certificates)" >&2; exit 1; }
+  PUPUN9_REPO="${PUPUN9_REPO:-n3573r/pupun9-backup}"
+  PUPUN9_REF="${PUPUN9_REF:-main}"
+  if [[ -n "${PUPUN9_TARBALL_URL:-}" ]]; then
+    TARBALL_URL="$PUPUN9_TARBALL_URL"
+  elif [[ "$PUPUN9_REF" == "main" || "$PUPUN9_REF" == "master" ]]; then
+    TARBALL_URL="https://github.com/${PUPUN9_REPO}/archive/refs/heads/${PUPUN9_REF}.tar.gz"
+  else
+    TARBALL_URL="https://github.com/${PUPUN9_REPO}/archive/refs/tags/${PUPUN9_REF}.tar.gz"
+  fi
+  CLEANUP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/pupun9-kit.XXXXXX")"
+  curl -fsSL --retry 3 --connect-timeout 15 "$TARBALL_URL" -o "$CLEANUP_DIR/kit.tar.gz" \
+    || { echo "ОШИБКА: не удалось скачать $TARBALL_URL" >&2; exit 1; }
+  tar -xzf "$CLEANUP_DIR/kit.tar.gz" -C "$CLEANUP_DIR" || { echo "ОШИБКА: не удалось распаковать архив" >&2; exit 1; }
+  SCRIPT_DIR="$(find "$CLEANUP_DIR" -maxdepth 1 -mindepth 1 -type d | head -1)"
+  [[ -f "$SCRIPT_DIR/backup.sh" ]] || { echo "ОШИБКА: в архиве нет backup.sh" >&2; exit 1; }
+  echo "    скачано: ${PUPUN9_REPO}@${PUPUN9_REF}"
+fi
 
 echo "==> Устанавливаю rclone (и age для шифрования, если есть в apt)..."
 if ! command -v rclone >/dev/null 2>&1 || ! command -v age >/dev/null 2>&1; then

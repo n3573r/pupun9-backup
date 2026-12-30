@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.0.1 — 2026-12-30
+
+- Быстрая установка одной командой по ссылке (без git clone):
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/n3573r/pupun9-backup/main/install.sh | sudo bash -s -- bot
+  ```
+  (вместо `bot` — `web`, `support` или `panel`).
+- `install.sh` при запуске через `curl | bash` сам скачивает архив репозитория с GitHub во временный
+  каталог и ставит всё оттуда; локальный запуск из папки работает как раньше.
+- Можно указать версию: `PUPUN9_REF=v1.0.0`, или свой форк: `PUPUN9_REPO=user/repo`.
+
 ## v1.0.0 — 2026-12-30
 
 Первый публичный релиз **Pupun9 Backup Kit**.

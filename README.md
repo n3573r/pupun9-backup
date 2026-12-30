@@ -22,15 +22,24 @@ rclone-remote (Google Drive, Dropbox, OneDrive, Яндекс.Диск, pCloud, M
 
 ## Быстрый старт (самому, 3 шага)
 
-1. **Скачать на сервер** (root) и запустить установщик под свою роль:
+1. **Установить одной командой** (root; вместо `bot` можно `web` / `support` / `panel`):
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/n3573r/pupun9-backup/main/install.sh | sudo bash -s -- bot
+   ```
+   Установщик сам скачает нужные файлы с GitHub, поставит `rclone`/`age`, скрипт
+   `/usr/local/bin/pupun9-backup`, конфиг и ежедневный таймер.
+
+   <details>
+   <summary>Другие способы установки (git clone / локальная папка)</summary>
+
    ```bash
    git clone https://github.com/n3573r/pupun9-backup.git /root/pupun9-backup
    cd /root/pupun9-backup
    chmod +x backup.sh install.sh
-   ./install.sh bot        # или web / support / panel — смотря какой сервер
+   ./install.sh bot        # или web / support / panel
    ```
-   (можно и просто скопировать папку на сервер — git не обязателен).
-   Установщик сам поставит `rclone`/`age`, скрипт `/usr/local/bin/pupun9-backup`, конфиг и ежедневный таймер.
+   Можно и просто скопировать папку на сервер — git не обязателен.
+   </details>
 2. **Заполнить `/etc/pupun9-backup/backup.env`** — минимум своё хранилище. Пример для Nextcloud:
    ```ini
    ROLE=bot
