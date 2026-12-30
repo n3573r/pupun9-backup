@@ -18,7 +18,10 @@
 # =============================================================================
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR=""
+if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
 ROLE=""
 NO_TIMER=0
 RUN_NOW=0
@@ -56,7 +59,7 @@ CLEANUP_DIR=""
 cleanup_bootstrap() { [[ -n "$CLEANUP_DIR" ]] && rm -rf "$CLEANUP_DIR" 2>/dev/null || true; }
 trap cleanup_bootstrap EXIT
 
-if [[ ! -f "$SCRIPT_DIR/backup.sh" || ! -f "$SCRIPT_DIR/backup.env.example" || ! -f "$SCRIPT_DIR/pupun9-backup.service" ]]; then
+if [[ -z "$SCRIPT_DIR" || ! -f "$SCRIPT_DIR/backup.sh" || ! -f "$SCRIPT_DIR/backup.env.example" || ! -f "$SCRIPT_DIR/pupun9-backup.service" ]]; then
   echo "==> Файлов рядом нет — скачиваю Pupun9 Backup Kit с GitHub..."
   if ! command -v curl >/dev/null 2>&1; then
     if command -v apt-get >/dev/null 2>&1; then
